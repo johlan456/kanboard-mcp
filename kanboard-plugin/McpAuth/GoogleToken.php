@@ -22,6 +22,33 @@ class GoogleToken extends Base
     const CACHE_TTL = 300;
 
     /**
+     * What an OAuth access token can contain (RFC 6750 b64token), with a
+     * length cap. Anything else is refused before it reaches the
+     * Authorization header of the request to Google: a CR or LF in it would
+     * add headers to that request.
+     */
+    const TOKEN_PATTERN = '/^[A-Za-z0-9\-._~+\/]+=*$/D';
+    const TOKEN_MAX_LENGTH = 4096;
+
+    /**
+     * MCP_AUTH_EMAIL_FALLBACK is on (see usernames()).
+     */
+    public static function emailFallback()
+    {
+        return defined('MCP_AUTH_EMAIL_FALLBACK') && MCP_AUTH_EMAIL_FALLBACK;
+    }
+
+    /**
+     * True if $accessToken has the shape of an OAuth access token.
+     */
+    public static function wellFormed($accessToken)
+    {
+        return is_string($accessToken)
+            && strlen($accessToken) <= self::TOKEN_MAX_LENGTH
+            && preg_match(self::TOKEN_PATTERN, $accessToken) === 1;
+    }
+
+    /**
      * The Kanboard username for $accessToken, or null.
      */
     public function username($accessToken)
@@ -93,9 +120,8 @@ class GoogleToken extends Base
      */
     public function identity($accessToken)
     {
-        $accessToken = (string) $accessToken;
         $clientIds = $this->clientIds();
-        if ($accessToken === '' || empty($clientIds)) {
+        if (! self::wellFormed($accessToken) || empty($clientIds)) {
             return null;
         }
 
@@ -199,7 +225,7 @@ class GoogleToken extends Base
             ->eq('is_active', 1)
             ->findAll();
 
-        if (! empty($rows) || ! (defined('MCP_AUTH_EMAIL_FALLBACK') && MCP_AUTH_EMAIL_FALLBACK)) {
+        if (! empty($rows) || ! self::emailFallback()) {
             return array_column($rows, 'username');
         }
 

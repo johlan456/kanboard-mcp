@@ -32,6 +32,15 @@ account: the link Kanboard's own Google sign-in makes (and the only thing it
 matches on too). So each person signs in to Kanboard with Google once before
 connecting the MCP server. Users with 2FA are refused (HTTP 403, see Limits).
 
+Before asking Google, the plugin refuses what can't succeed, so that
+requests from anyone on the internet don't each cost a call to Google:
+
+- a token that isn't shaped like an OAuth access token (letters, digits,
+  `-._~+/`, trailing `=`, at most 4096 characters). This also keeps line
+  breaks out of the request to Google.
+- on JSON-RPC: a username that isn't an active user, a user with 2FA, or
+  (unless the email fallback is on) a user with no `google_id`.
+
 The tokeninfo answer is cached for up to 5 minutes in `CACHE_DIR/mcp-auth/`,
 keyed by a hash of the token. The token itself is not stored.
 
@@ -72,6 +81,8 @@ so use `define()` in `config.php`, not `docker run -e`.
   using a personal token with the MCP server.
 - With Kanboard's `DEBUG` on, its HTTP client logs request headers, which
   here include `Authorization: Bearer <Google token>`. Keep `DEBUG` off.
-- The lookup is public, so anyone can make Kanboard query Google's tokeninfo;
-  answers are cached and old cache files pruned, but there is no rate limit.
+- The lookup is public, so anyone with a well-formed string can make Kanboard
+  query Google's tokeninfo; answers are cached and old cache files pruned, but
+  there is no rate limit. If the MCP server reaches Kanboard on an internal
+  address, block `controller=McpResolveController` at your public proxy.
 - Within the 5-minute cache, a token Google has just revoked can still work.
