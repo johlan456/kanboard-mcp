@@ -137,6 +137,23 @@ def test_http_header_credentials_bypass_oauth(creds):
     assert "whoami" in r.text
 
 
+def test_http_crafted_traceparent_is_fast():
+    """CVE-2026-126360: opentelemetry-api < 1.45.2 matched ``traceparent`` with
+    a regex that backtracks quadratically, and the MCP SDK parses ``_meta``'s
+    on every request. Any ``Bearer user:token`` reaches it without a real
+    credential, so 200 KB stalled the whole server for minutes."""
+    import time
+
+    traceparent = "00-" + "a" * 32 + "-" + "b" * 16 + "-01-" + " " * 200_000 + "\nx"
+    body = {**LIST_TOOLS, "params": {"_meta": {"traceparent": traceparent}}}
+    with _client(OAUTH_ENV) as client:
+        start = time.perf_counter()
+        r = client.post(MCP_PATH, json=body, headers={**MCP_HEADERS, "Authorization": "Bearer a:t"})
+        elapsed = time.perf_counter() - start
+    assert r.status_code == 200
+    assert elapsed < 5, f"crafted traceparent took {elapsed:.1f}s"
+
+
 def test_http_without_oauth_is_open_as_before():
     with _client({"KANBOARD_URL": "http://k/jsonrpc.php"}) as client:
         r = client.post(MCP_PATH, json=LIST_TOOLS, headers=MCP_HEADERS)
