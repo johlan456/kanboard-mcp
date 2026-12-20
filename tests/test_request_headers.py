@@ -11,37 +11,11 @@ credential to :func:`kanboard_mcp.auth.parse_credentials`.
 from __future__ import annotations
 
 import base64
-from collections.abc import Iterator
-from contextlib import contextmanager
 
 import pytest
-from fastmcp.server import dependencies
-from starlette.requests import Request
+from conftest import http_request
 
 from kanboard_mcp.auth import parse_credentials, request_headers
-
-
-@contextmanager
-def http_request(headers: dict[str, str]) -> Iterator[None]:
-    """Simulate an in-flight HTTP request carrying ``headers``."""
-    scope = {
-        "type": "http",
-        "http_version": "1.1",
-        "method": "POST",
-        "scheme": "http",
-        "path": "/mcp",
-        "raw_path": b"/mcp",
-        "query_string": b"",
-        "headers": [(k.lower().encode("latin-1"), v.encode("latin-1")) for k, v in headers.items()],
-        "client": ("127.0.0.1", 12345),
-        "server": ("127.0.0.1", 8000),
-        "root_path": "",
-    }
-    token = dependencies._current_http_request.set(Request(scope))
-    try:
-        yield
-    finally:
-        dependencies._current_http_request.reset(token)
 
 
 def test_authorization_header_survives_retrieval():

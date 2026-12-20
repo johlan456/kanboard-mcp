@@ -18,11 +18,22 @@ networks:
 services:
   kanboard-mcp:
     build: .
-    image: kanboard-mcp:0.3.0  # = version in pyproject.toml; bump both together
+    image: kanboard-mcp:0.4.0  # = version in pyproject.toml; bump both together
     container_name: kanboard-mcp
     restart: unless-stopped
     environment:
       # Internal alias of kanban-app on the shared network.
       KANBOARD_URL: http://kanboard/jsonrpc.php
       LOG_LEVEL: INFO
+    # Google sign-in settings and secrets (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+    # PUBLIC_BASE_URL, OAUTH_ALLOWED_DOMAINS, ...) — see
+    # .env.example. Optional: without the file, header credentials only.
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - oauth-state:/data
     networks: [kanban]
+
+volumes:
+  oauth-state:
