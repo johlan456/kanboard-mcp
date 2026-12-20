@@ -15,9 +15,13 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY src ./src
 RUN uv sync --frozen --no-dev --no-editable
 
-# Non-root runtime.
-RUN useradd --system --uid 1000 appuser
+# Non-root runtime. /data holds the OAuth state when Google sign-in is on
+# (FastMCP's encrypted client registrations and tokens); mount a volume there.
+RUN useradd --system --uid 1000 appuser \
+    && mkdir /data && chown appuser /data
 USER appuser
+ENV FASTMCP_HOME=/data
+VOLUME /data
 
 # Bind all interfaces inside the container; the host/tunnel controls exposure.
 ENV HOST=0.0.0.0 PORT=8000
