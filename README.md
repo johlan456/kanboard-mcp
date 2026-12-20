@@ -80,6 +80,10 @@ Limits and trade-offs:
   `localhost`/`127.0.0.1` unless `OAUTH_ALLOWED_REDIRECT_URIS` says otherwise.
   A client using another callback (check Claude Duet when adding it) fails at
   sign-in until its URL is added there.
+- **The sign-in prompt is not a lock.** A request with no credential gets a
+  401 so that clients know to sign in, but any header credential, even a
+  made-up one, goes straight through, as it always has. So the tool list is
+  public, and each person's access is checked by Kanboard when a tool runs.
 - The server keeps OAuth client registrations and the connected people's
   Google tokens (encrypted, keyed from `OAUTH_JWT_SIGNING_KEY`) under
   `FASTMCP_HOME`. Put it on a volume, or everyone signs in again after a

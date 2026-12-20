@@ -115,6 +115,10 @@ Runs in Docker behind a Cloudflare Tunnel; TLS terminates at Cloudflare's
 edge and the container port is published loopback-only. `/health` backs the
 Docker `HEALTHCHECK`. Without Google sign-in, anyone who can reach the
 hostname can list tools — per-user auth happens only at tool-call time,
-against Kanboard itself. With it, requests without a credential get a 401
-(that is how clients discover the OAuth flow), and the OAuth state lives in
-the `/data` volume (`FASTMCP_HOME`).
+against Kanboard itself. With it, requests with neither a header credential
+nor a valid sign-in get a 401 (that is how clients discover the OAuth flow),
+and the OAuth state lives in the `/data` volume (`FASTMCP_HOME`). The 401 is
+not an access control: any well-formed header credential, valid or not, skips
+the OAuth guard (`HeaderCredentialBypass`), so the tool list stays public and
+everything in the MCP request path is reachable without a real credential.
+Kanboard checks the credential only when a tool runs.

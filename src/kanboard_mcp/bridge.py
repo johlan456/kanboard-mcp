@@ -9,7 +9,8 @@ it act as a user who hasn't signed in.
 1. **Resolve.** ``POST <kanboard>/?controller=McpResolveController&action=resolve
    &plugin=McpAuth`` with ``{"access_token": ...}``. The plugin answers with the
    token owner's Kanboard username: the active user whose ``google_id`` is that
-   Google account, else the one active user with that email. Cached here for a
+   Google account (or, only if the plugin's email fallback is on, the one
+   active user with that email). Cached here for a
    few minutes per Google account (a cache hit grants nothing: step 2 is
    checked by Kanboard every time).
 2. **Call.** Each JSON-RPC call authenticates as ``username`` with password
@@ -103,8 +104,8 @@ class Resolver:
                     "Sign in to Kanboard with Google once to link it, then try again."
                 ),
                 409: (
-                    f"More than one Kanboard user has the email {email}; a Kanboard "
-                    "admin needs to make it unique."
+                    f"More than one active Kanboard user is linked to the Google "
+                    f"account {email}; a Kanboard admin needs to unlink all but one."
                 ),
             }
             raise BridgeError(
